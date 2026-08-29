@@ -1,0 +1,142 @@
+-- โหลด Rayfield UI Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "สคริปต์ขโมยไข่ Pro | Delta Hub",
+   LoadingTitle = "กำลังเริ่มทำงาน...",
+   LoadingSubtitle = "ระบบขโมยไข่อัตโนมัติ",
+   ConfigurationSaving = { Enabled = false }
+})
+
+-- ตัวแปรเก็บค่าการตั้งค่า
+local SelectedZone = "ด่านที่ 1 (Zone 1)"
+local SelectedRarity = "ธรรมดา (Common)"
+local AutoStealToggle = false
+
+local Player = game.Players.LocalPlayer
+
+-- หน้าเมนูหลัก
+local MainTab = Window:CreateTab("เมนูหลัก", 4483362458)
+
+-- 1. เมนูเลือกด่าน (ด่านแรก - ด่านสุดท้าย)
+MainTab:CreateDropdown({
+   Name = "1. เลือกด่าน (Zone)",
+   Options = {
+      "ด่านที่ 1 (Zone 1)",
+      "ด่านที่ 2 (Zone 2)",
+      "ด่านที่ 3 (Zone 3)",
+      "ด่านที่ 4 (Zone 4)",
+      "ด่านที่ 5 (Zone 5)",
+      "ด่านสุดท้าย (Final Zone / VIP)"
+   },
+   CurrentOption = "ด่านที่ 1 (Zone 1)",
+   MultipleOptions = false,
+   Flag = "ZoneSelect",
+   Callback = function(Option)
+      SelectedZone = Option[1] or Option
+      Rayfield:Notify({
+         Title = "ตั้งค่าด่าน",
+         Content = "เลือก: " .. SelectedZone,
+         Duration = 2
+      })
+   end,
+})
+
+-- 2. เมนูเลือกระดับความโหดของไข่
+MainTab:CreateDropdown({
+   Name = "2. เลือกระดับความโหดของไข่",
+   Options = {
+      "ธรรมดา (Common)",
+      "ปานกลาง (Rare)",
+      "โหด (Epic)",
+      "โหดมาก (Legendary)",
+      "โหดระดับเทพ (Mythic / Secret)",
+      "ขโมยทุกระดับ (All Rarity)"
+   },
+   CurrentOption = "ธรรมดา (Common)",
+   MultipleOptions = false,
+   Flag = "RaritySelect",
+   Callback = function(Option)
+      SelectedRarity = Option[1] or Option
+      Rayfield:Notify({
+         Title = "ตั้งค่าระดับไข่",
+         Content = "เลือก: " .. SelectedRarity,
+         Duration = 2
+      })
+   end,
+})
+
+-- 3. ปุ่มสวิตช์เปิด/ปิด ออโต้ขโมยไข่
+MainTab:CreateToggle({
+   Name = "3. เปิดระบบขโมยไข่อัตโนมัติ (Auto Steal)",
+   CurrentValue = false,
+   Flag = "AutoStealToggle",
+   Callback = function(Value)
+      AutoStealToggle = Value
+      
+      if AutoStealToggle then
+         task.spawn(function()
+            while AutoStealToggle do
+               pcall(function()
+                  -- สแกนหาวัตถุไข่ใน Workspace
+                  for _, v in pairs(workspace:GetDescendants()) do
+                     if not AutoStealToggle then break end
+                     
+                     if v:IsA("ProximityPrompt") then
+                        local egg = v.Parent
+                        local eggName = egg.Name:lower()
+                        
+                        -- ตรวจสอบเงื่อนไขระดับไข่ที่เลือก
+                        local isTargetRarity = false
+                        if SelectedRarity == "ขโมยทุกระดับ (All Rarity)" then
+                           isTargetRarity = true
+                        elseif SelectedRarity == "ธรรมดา (Common)" and string.find(eggName, "common") then
+                           isTargetRarity = true
+                        elseif SelectedRarity == "ปานกลาง (Rare)" and string.find(eggName, "rare") then
+                           isTargetRarity = true
+                        elseif SelectedRarity == "โหด (Epic)" and string.find(eggName, "epic") then
+                           isTargetRarity = true
+                        elseif SelectedRarity == "โหดมาก (Legendary)" and string.find(eggName, "legendary") then
+                           isTargetRarity = true
+                        elseif SelectedRarity == "โหดระดับเทพ (Mythic / Secret)" and (string.find(eggName, "mythic") or string.find(eggName, "secret")) then
+                           isTargetRarity = true
+                        end
+
+                        -- ทำการวาร์ปและเก็บไข่ทันทีเมื่อตรงเงื่อนไข
+                        if isTargetRarity then
+                           if egg:IsA("BasePart") then
+                              Player.Character.HumanoidRootPart.CFrame = egg.CFrame * CFrame.new(0, 3, 0)
+                           elseif egg:IsA("Model") and egg.PrimaryPart then
+                              Player.Character.HumanoidRootPart.CFrame = egg.PrimaryPart.CFrame * CFrame.new(0, 3, 0)
+                           end
+                           
+                           task.wait(0.05)
+                           fireproximityprompt(v)
+                           task.wait(0.1)
+                        end
+                     end
+                  end
+               end)
+               task.wait(0.3)
+            end
+         end)
+      end
+   end,
+})
+
+-- เมนูตั้งค่าตัวละคร
+local OptionTab = Window:CreateTab("ปรับแต่งเพิ่มเติม", 4483362458)
+
+OptionTab:CreateSlider({
+   Name = "ความเร็วตัวละคร (WalkSpeed)",
+   Range = {16, 250},
+   Increment = 1,
+   Suffix = " Speed",
+   CurrentValue = 16,
+   Flag = "SpeedVal",
+   Callback = function(Value)
+      if Player.Character and Player.Character:FindFirstChild("Humanoid") then
+         Player.Character.Humanoid.WalkSpeed = Value
+      end
+   end,
+})
